@@ -221,7 +221,7 @@ ${pickup.slice(1).map(a => hcard(a)).join('\n')}
       </div>
     </section>
     <section class="pt-sec" id="new">
-      <div class="pt-sec-head"><h2>新着記事</h2><a class="pt-more" href="/media/search/">記事を検索 →</a></div>
+      <div class="pt-sec-head"><h2>新着記事</h2><a class="pt-more" href="/media/all/">記事一覧（すべての記事） →</a><a class="pt-more" href="/media/search/">記事を検索 →</a></div>
       <div class="pt-grid">${latest.map(a => tcard(a)).join('\n')}</div>
     </section>
     ${groupSecs}
@@ -232,6 +232,7 @@ ${pickup.slice(1).map(a => hcard(a)).join('\n')}
       <ol class="side-num">${noteworthy.map(a => `<li><a href="${artUrl(a)}">${esc(a.title)}</a></li>`).join('')}</ol>
     </section>
     ${sideCats('')}
+    <section class="side-box"><h2 class="side-h">記事一覧</h2><p><a href="/media/all/">すべての記事（${arts.length}本）の一覧 →</a></p></section>
     ${sideCta}
     <section class="side-box">
       <h2 class="side-h">タグ</h2>
@@ -338,6 +339,52 @@ ${body}
 ` + foot();
     write(`media/${a.slug}/index.html`, html);
     urls.push(artUrl(a));
+  }
+
+  /* ---------- 記事一覧（すべての記事）/media/all/（2026-11-29） ----------
+     全記事をトップから2クリック以内にするための一覧。フッター（build.js の foot）から直接リンクする。
+     1ページ約1,200リンクを超えないよう2ページに分ける：エンジニア職種のハブ（ALL_SPLIT_HUBS）は /media/all/engineer/、
+     それ以外（PM・コンサル・SAP・業界・独立・契約・お金・働き方、および新しく足したハブ）は /media/all/。 */
+  {
+    const ALL_SPLIT_HUBS = ['backend', 'frontend', 'web-design', 'mobile', 'embedded-game', 'infra-cloud', 'data-ai', 'security', 'qa'];
+    const allPages = [
+      {url: '/media/all/', file: 'media/all/index.html', name: '記事一覧（すべての記事）', short: 'PM・コンサル・独立・契約・お金・働き方ほか', inPage: h => !ALL_SPLIT_HUBS.includes(h)},
+      {url: '/media/all/engineer/', file: 'media/all/engineer/index.html', name: '記事一覧（エンジニア職種）', short: '開発・インフラ・データ・セキュリティ・QAほか', inPage: h => ALL_SPLIT_HUBS.includes(h)}
+    ];
+    const pageOfHub = h => allPages.find(p => p.inPage(h));
+    for(const pg of allPages){
+      const groups = tax.groups.map(g => ({g, hubs: g.hubs.filter(([h]) => pg.inPage(h) && (byHub[h] || []).length)})).filter(x => x.hubs.length);
+      const n = groups.reduce((s, x) => s + x.hubs.reduce((t, [h]) => t + byHub[h].length, 0), 0);
+      const toc = tax.groups.map(g => {
+        const hs = g.hubs.filter(([h]) => (byHub[h] || []).length);
+        if(!hs.length) return '';
+        return `<p class="side-group">${esc(g.name)}</p>
+    <ul class="all-toc">${hs.map(([h, label]) => { const p = pageOfHub(h); return `<li><a href="${p === pg ? '' : p.url}#h-${h}">${esc(label)}（${byHub[h].length}）</a></li>`; }).join('')}</ul>`;
+      }).join('\n    ');
+      const html = head({
+        title: `${pg.name}｜フリーランスのお役立ち記事｜${SITE_NAME}`,
+        desc: `フリーランス向けお役立ち記事の一覧（${pg.short}・${n}本）。カテゴリごとに記事のタイトルを並べています。`,
+        canonical: pg.url
+      }) + `<style>.all-toc,.all-list{margin:6px 0 18px;padding-left:1.2em}.all-toc{display:flex;flex-wrap:wrap;gap:4px 18px;list-style:none;padding:0}.all-list li{margin:0 0 4px;line-height:1.6}.all-sec h2{margin:28px 0 4px}.all-sec h3{margin:18px 0 4px;font-size:1rem}</style>
+<main class="wrap">
+  <p class="crumbs"><a href="/">トップ</a> › <a href="/media/">お役立ち記事</a> › ${esc(pg.name)}</p>
+  <h1 class="page-title">${esc(pg.name)}</h1>
+  <p class="note">フリーランスのお役立ち記事 全${arts.length}本を、2ページに分けて一覧にしています。このページは${esc(pg.short)}の${n}本です。</p>
+  <p>${allPages.map(p => p === pg ? `<strong>${esc(p.name)}</strong>` : `<a href="${p.url}">${esc(p.name)}</a>`).join('　／　')}</p>
+  <nav aria-label="カテゴリ">
+    ${toc}
+  </nav>
+  ${groups.map(({g, hubs}) => `<section class="all-sec">
+  <h2>${esc(g.name)}</h2>
+  ${hubs.map(([h, label]) => `<h3 id="h-${h}"><a href="${hubUrl(h)}">${esc(label)}</a>（${byHub[h].length}本）</h3>
+  <ul class="all-list">${byHub[h].map(a => `<li><a href="${artUrl(a)}">${esc(a.title)}</a></li>`).join('')}</ul>`).join('\n  ')}
+  </section>`).join('\n  ')}
+  ${ctaBand()}
+</main>
+` + foot();
+      write(pg.file, html);
+      urls.push(pg.url);
+    }
   }
 
   /* ---------- 検索 ---------- */

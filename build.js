@@ -103,6 +103,8 @@ function foot(){
       <a href="/">トップ</a>
       <a href="/jobs/">案件を探す</a>
       <a href="/media/">お役立ち記事</a>
+      <a href="/media/all/">記事一覧</a>
+      <a href="/media/all/engineer/">記事一覧（エンジニア職種）</a>
       <a href="${FORM_URL}" target="_blank" rel="noopener">ご登録（スキルシート・ご希望の条件）</a>
       <a href="${LINE_URL}" target="_blank" rel="noopener" data-line-cta="footer">LINEで相談する</a>
       <a href="${PRIVACY_URL}">個人情報の取り扱い</a>
