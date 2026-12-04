@@ -52,7 +52,7 @@ function tagList(j){
   return t;
 }
 
-function head({title, desc, canonical, robots}){
+function head({title, desc, canonical, robots, image = {path: '/assets/ogp.png', width: 1200, height: 630}}){
   return `<!doctype html>
 <html lang="ja">
 <head>
@@ -67,11 +67,11 @@ ${robots ? `<meta name="robots" content="${robots}">` : ''}
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(desc)}">
 ${canonical ? `<meta property="og:url" content="${SITE_URL}${canonical}">` : ''}
-<meta property="og:image" content="${SITE_URL}/assets/ogp.png">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
+<meta property="og:image" content="${SITE_URL}${image.path}">
+<meta property="og:image:width" content="${image.width}">
+<meta property="og:image:height" content="${image.height}">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="${SITE_URL}/assets/ogp.png">
+<meta name="twitter:image" content="${SITE_URL}${image.path}">
 <meta name="theme-color" content="#1E3A5F">
 <link rel="icon" href="/assets/favicon.ico">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">

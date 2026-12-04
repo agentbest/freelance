@@ -84,8 +84,11 @@ function jobsCards(a, esc) {
 module.exports = function buildMedia({dir, SITE_URL, SITE_NAME, FORM_URL, TALK_URL, esc, head, foot, write}){
   const src = path.join(dir, '_media');
   const tax = JSON.parse(fs.readFileSync(path.join(src, 'taxonomy.json'), 'utf8'));
-  const HUB = {}; // slug → {label, group}
-  tax.groups.forEach(g => g.hubs.forEach(([slug, label]) => { HUB[slug] = {label, group: g.name}; }));
+  const projectHubs = ['pm-pmo', 'it-consul', 'biz-consul', 'sap-erp'];
+  const HUB = {}; // slug → {label, group, cover}
+  tax.groups.forEach(g => g.hubs.forEach(([slug, label]) => {
+    HUB[slug] = {label, group: g.name, cover: projectHubs.includes(slug) ? 'projects' : g.cover};
+  }));
 
   /* ---------- 原稿の読み込み ---------- */
   const artDir = path.join(src, 'articles');
@@ -102,12 +105,22 @@ module.exports = function buildMedia({dir, SITE_URL, SITE_NAME, FORM_URL, TALK_U
   const byHub = {};
   arts.forEach(a => (byHub[a.hub] = byHub[a.hub] || []).push(a));
 
+  for(const cover of new Set(Object.keys(byHub).map(h => HUB[h].cover))){
+    const coverDir = path.join(dir, 'assets', 'media-covers');
+    if(!cover || !fs.existsSync(path.join(coverDir, cover + '.webp')) || !fs.existsSync(path.join(coverDir, cover + '-384.webp'))){
+      throw new Error(`記事の画像が見つかりません: ${cover}`);
+    }
+  }
+
   fs.rmSync(path.join(dir, 'media'), {recursive: true, force: true});
   const urls = [];
   const artUrl = a => `/media/${a.slug}/`;
   const hubUrl = (h, p = 1) => `/media/hub/${h}/${p > 1 ? p + '/' : ''}`;
+  const coverUrl = (a, small = false) => `/assets/media-covers/${HUB[a.hub].cover}${small ? '-384' : ''}.webp`;
+  const thumbnail = a => `<img class="thumb" src="${coverUrl(a, true)}" width="384" height="216" alt="" loading="lazy" decoding="async">`;
 
   const card = a => `<a class="card art-card" href="${artUrl(a)}">
+  ${thumbnail(a)}
   <span class="art-hub">${esc(HUB[a.hub].label)}</span>
   <h3>${esc(a.title)}</h3>
   <p>${esc(a.description)}</p>
@@ -126,21 +139,19 @@ module.exports = function buildMedia({dir, SITE_URL, SITE_NAME, FORM_URL, TALK_U
 </div>`;
 
   /* ---------- ポータル風の部品（サムネイル・カード・サイドバー） ---------- */
-  // 記事に画像は無いので、サムネイルは CSS だけで作る。ハブ → 色は slug のハッシュで固定（毎回同じ色）
+  // カテゴリのドット色をハブの slug から決める。
   const TH_COLORS = 10;
   const hubColor = h => { let x = 0; for(const c of h) x = (x * 31 + c.charCodeAt(0)) >>> 0; return x % TH_COLORS; };
-  const thumbKey = a => (a.tags || []).find(t => t && t.length <= 10) || HUB[a.hub].label;
-  const thumb = (a, cls = '') => `<span class="thumb th${hubColor(a.hub)}${cls ? ' ' + cls : ''}" aria-hidden="true"><span class="th-cat">${esc(HUB[a.hub].label)}</span><span class="th-key">${esc(thumbKey(a))}</span></span>`;
   const dateOf = a => `<time datetime="${esc(a.pubDate)}">${esc(a.pubDate.replace(/-/g, '.'))}</time>`;
   // 縦型カード（サムネ上・タイトル下）
   const tcard = (a, {desc = false, big = false} = {}) => `<a class="pt-card${big ? ' pt-card-big' : ''}" href="${artUrl(a)}">
-  ${thumb(a)}
+  ${thumbnail(a)}
   <div class="pt-body"><span class="pt-meta"><span class="art-hub">${esc(HUB[a.hub].label)}</span>${dateOf(a)}</span>
   <h3>${esc(a.title)}</h3>${desc ? `\n  <span class="pt-desc">${esc(a.description)}</span>` : ''}</div>
 </a>`;
   // 横型の小さいカード（サムネ左・タイトル右）
   const hcard = (a, tag = 'h3') => `<a class="pt-hcard" href="${artUrl(a)}">
-  ${thumb(a, 'thumb-sm')}
+  ${thumbnail(a)}
   <div class="pt-body"><span class="pt-meta"><span class="art-hub">${esc(HUB[a.hub].label)}</span>${dateOf(a)}</span>
   <${tag} class="pt-title">${esc(a.title)}</${tag}></div>
 </a>`;
@@ -289,6 +300,7 @@ ${pickup.slice(1).map(a => hcard(a)).join('\n')}
     const ld = [{
       '@context': 'https://schema.org', '@type': 'Article',
       headline: a.title, description: a.description,
+      image: SITE_URL + coverUrl(a),
       datePublished: a.pubDate, dateModified: a.updated || a.pubDate,
       author: {'@type': 'Organization', name: '株式会社エージェントベスト', url: 'https://www.agent-best.net/'},
       publisher: {'@type': 'Organization', name: '株式会社エージェントベスト', logo: {'@type': 'ImageObject', url: `${SITE_URL}/assets/logo.png`}},
@@ -309,13 +321,15 @@ ${pickup.slice(1).map(a => hcard(a)).join('\n')}
     const html = head({
       title: `${a.title}｜${SITE_NAME}`,
       desc: a.description,
-      canonical: artUrl(a)
+      canonical: artUrl(a),
+      image: {path: coverUrl(a), width: 1200, height: 675}
     }).replace('</head>', `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>\n</head>`) + `<main class="wrap art-layout">
   <article class="art-main">
   <p class="crumbs"><a href="/">トップ</a> › <a href="/media/">お役立ち記事</a> › <a href="${hubUrl(a.hub)}">${esc(hub.label)}</a></p>
   <a class="art-hub" href="${hubUrl(a.hub)}">${esc(hub.label)}</a>
   <h1 class="art-title">${esc(a.title)}</h1>
   <p class="note">公開 ${esc(a.pubDate)}${a.updated && a.updated !== a.pubDate ? `／更新 ${esc(a.updated)}` : ''}　監修：株式会社エージェントベスト</p>
+  <img class="article-cover" src="${coverUrl(a)}" width="1200" height="675" alt="" fetchpriority="high" decoding="async">
   ${toc.length > 2 ? `<nav class="toc" aria-label="目次"><strong>目次</strong><ol>${toc.map(([id, t]) => `<li><a href="#${id}">${esc(t)}</a></li>`).join('')}</ol></nav>` : ''}
   <div class="art-body">
 ${body}
@@ -389,7 +403,7 @@ ${body}
 
   /* ---------- 検索 ---------- */
   write('media/search.json', JSON.stringify(arts.map(a => ({
-    u: artUrl(a), t: a.title, d: a.description, h: HUB[a.hub].label, k: (a.tags || []).join(' ')
+    u: artUrl(a), t: a.title, d: a.description, h: HUB[a.hub].label, k: (a.tags || []).join(' '), img: coverUrl(a, true)
   }))));
   write('media/search/index.html', head({
     title: `記事を検索｜${SITE_NAME}`, desc: 'フリーランス向けのお役立ち記事を検索できます。', canonical: '/media/search/', robots: 'noindex'
@@ -408,7 +422,7 @@ fetch('/media/search.json').then(r => r.json()).then(all => {
   const words = q.toLowerCase().split(/\\s+/).filter(Boolean);
   const hit = words.length ? all.filter(a => words.every(w => (a.t + ' ' + a.d + ' ' + a.h + ' ' + a.k).toLowerCase().includes(w))) : [];
   document.getElementById('count').textContent = words.length ? '「' + q + '」の記事 ' + hit.length + '本' : 'キーワードを入れて検索してください';
-  document.getElementById('list').innerHTML = hit.slice(0, 100).map(a => '<a class="card art-card" href="' + a.u + '"><span class="art-hub">' + esc(a.h) + '</span><h3>' + esc(a.t) + '</h3><p>' + esc(a.d) + '</p></a>').join('');
+  document.getElementById('list').innerHTML = hit.slice(0, 100).map(a => '<a class="card art-card" href="' + a.u + '">' + (a.img ? '<img class="thumb" src="' + esc(a.img) + '" width="384" height="216" alt="" loading="lazy" decoding="async">' : '') + '<span class="art-hub">' + esc(a.h) + '</span><h3>' + esc(a.t) + '</h3><p>' + esc(a.d) + '</p></a>').join('');
 });
 </script>
 ` + foot());

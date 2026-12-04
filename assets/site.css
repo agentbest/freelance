@@ -210,18 +210,14 @@ section.block{padding:56px 0 8px}
 }
 
 /* お役立ち記事：ポータル風（トップ・記事ページ）— 2026-11-14 */
-/* CSS だけのサムネイル。ハブ → th0〜th9 は media.js の hubColor で固定 */
+/* カテゴリのドット色。ハブ → th0〜th9 は media.js の hubColor で固定 */
 .th0{--th:#2F5D8A}.th1{--th:#3D7A5A}.th2{--th:#8A4F2F}.th3{--th:#6B4C9A}.th4{--th:#A23E5B}
 .th5{--th:#2E7480}.th6{--th:#76661C}.th7{--th:#4A5A7A}.th8{--th:#9A5B14}.th9{--th:#3F6E3A}
-.thumb{position:relative;display:flex;flex-direction:column;justify-content:space-between;aspect-ratio:16/9;width:100%;overflow:hidden;
-  padding:10px 12px;color:#fff;background-color:var(--th,#2F5D8A);
-  background-image:linear-gradient(135deg,rgba(255,255,255,.16),rgba(255,255,255,0) 55%),radial-gradient(circle at 92% 112%,rgba(255,255,255,.22) 0 28%,transparent 29%);
-  border-radius:calc(var(--radius) - 4px) calc(var(--radius) - 4px) 0 0}
-.th-cat{font-size:11px;font-weight:700;letter-spacing:.04em;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.th-key{font-size:clamp(18px,2.6vw,24px);font-weight:800;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.thumb-sm{border-radius:8px;padding:6px 8px}
-.thumb-sm .th-cat{font-size:9.5px}
-.thumb-sm .th-key{font-size:14px}
+.thumb,.article-cover{display:block;width:100%;height:auto;background:var(--surface)}
+.pt-card .thumb{border-radius:calc(var(--radius) - 4px) calc(var(--radius) - 4px) 0 0}
+.pt-hcard .thumb,.art-card .thumb{border-radius:8px}
+.art-card .thumb{margin-bottom:10px}
+.article-cover{margin:20px 0 24px;border-radius:var(--radius)}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--th);margin-right:8px;flex:0 0 auto}
 
 .pt-tabs{background:var(--surface);border-bottom:1px solid var(--line)}

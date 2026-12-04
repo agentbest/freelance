@@ -55,7 +55,7 @@ fetch('/media/search.json').then(r => r.json()).then(all => {
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
   const hit = words.length ? all.filter(a => words.every(w => (a.t + ' ' + a.d + ' ' + a.h + ' ' + a.k).toLowerCase().includes(w))) : [];
   document.getElementById('count').textContent = words.length ? '「' + q + '」の記事 ' + hit.length + '本' : 'キーワードを入れて検索してください';
-  document.getElementById('list').innerHTML = hit.slice(0, 100).map(a => '<a class="card art-card" href="' + a.u + '"><span class="art-hub">' + esc(a.h) + '</span><h3>' + esc(a.t) + '</h3><p>' + esc(a.d) + '</p></a>').join('');
+  document.getElementById('list').innerHTML = hit.slice(0, 100).map(a => '<a class="card art-card" href="' + a.u + '">' + (a.img ? '<img class="thumb" src="' + esc(a.img) + '" width="384" height="216" alt="" loading="lazy" decoding="async">' : '') + '<span class="art-hub">' + esc(a.h) + '</span><h3>' + esc(a.t) + '</h3><p>' + esc(a.d) + '</p></a>').join('');
 });
 </script>
 <footer class="site-foot">
