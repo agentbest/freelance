@@ -1,7 +1,8 @@
+# 2026-12-12 ハチワレさん「全サイトの求人データは、指示がない限り毎週火曜日の7時に更新」→ 毎日から毎週火曜に変更。手動実行（Run workflow）は指示があったときだけ。
 name: update-jobs
 on:
   schedule:
-    - cron: '20 21 * * *'   # 毎朝 06:20 JST
+    - cron: '0 22 * * 1'   # 月曜 22:00 UTC = 火曜 07:00 JST
   workflow_dispatch:
 permissions:
   contents: write
