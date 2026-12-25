@@ -214,6 +214,7 @@ section.block{padding:56px 0 8px}
 .th0{--th:#2F5D8A}.th1{--th:#3D7A5A}.th2{--th:#8A4F2F}.th3{--th:#6B4C9A}.th4{--th:#A23E5B}
 .th5{--th:#2E7480}.th6{--th:#76661C}.th7{--th:#4A5A7A}.th8{--th:#9A5B14}.th9{--th:#3F6E3A}
 .thumb,.article-cover{display:block;width:100%;height:auto;background:var(--surface)}
+.thumb{aspect-ratio:1200/630;object-fit:cover}
 .pt-card .thumb{border-radius:calc(var(--radius) - 4px) calc(var(--radius) - 4px) 0 0}
 .pt-hcard .thumb,.art-card .thumb{border-radius:8px}
 .art-card .thumb{margin-bottom:10px}

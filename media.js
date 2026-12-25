@@ -116,8 +116,14 @@ module.exports = function buildMedia({dir, SITE_URL, SITE_NAME, FORM_URL, TALK_U
   const urls = [];
   const artUrl = a => `/media/${a.slug}/`;
   const hubUrl = (h, p = 1) => `/media/hub/${h}/${p > 1 ? p + '/' : ''}`;
-  const coverUrl = (a, small = false) => `/assets/media-covers/${HUB[a.hub].cover}${small ? '-384' : ''}.webp`;
-  const thumbnail = a => `<img class="thumb" src="${coverUrl(a, true)}" width="384" height="216" alt="" loading="lazy" decoding="async">`;
+  // 記事ごとの画像（assets/media-cover/<slug>.webp・1200×630）。無い記事はグループ共通の画像に戻る。
+  // 画像は C:\Users\user\content-expansion\tools\article-art\md_covers.py で作る（CLAUDE.md 参照）
+  const ownCover = a => (a._cover ??= fs.existsSync(path.join(dir, 'assets', 'media-cover', a.slug + '.webp')) ? `/assets/media-cover/${a.slug}.webp` : '');
+  const coverUrl = (a, small = false) => ownCover(a) || `/assets/media-covers/${HUB[a.hub].cover}${small ? '-384' : ''}.webp`;
+  const coverSize = a => ownCover(a) ? {width: 1200, height: 630} : {width: 1200, height: 675};
+  const thumbnail = a => ownCover(a)
+    ? `<img class="thumb thumb-own" src="${ownCover(a)}" width="1200" height="630" alt="" loading="lazy" decoding="async">`
+    : `<img class="thumb" src="${coverUrl(a, true)}" width="384" height="216" alt="" loading="lazy" decoding="async">`;
 
   const card = a => `<a class="card art-card" href="${artUrl(a)}">
   ${thumbnail(a)}
@@ -322,14 +328,14 @@ ${pickup.slice(1).map(a => hcard(a)).join('\n')}
       title: `${a.title}｜${SITE_NAME}`,
       desc: a.description,
       canonical: artUrl(a),
-      image: {path: coverUrl(a), width: 1200, height: 675}
+      image: {path: coverUrl(a), ...coverSize(a)}
     }).replace('</head>', `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>\n</head>`) + `<main class="wrap art-layout">
   <article class="art-main">
   <p class="crumbs"><a href="/">トップ</a> › <a href="/media/">お役立ち記事</a> › <a href="${hubUrl(a.hub)}">${esc(hub.label)}</a></p>
   <a class="art-hub" href="${hubUrl(a.hub)}">${esc(hub.label)}</a>
   <h1 class="art-title">${esc(a.title)}</h1>
   <p class="note">公開 ${esc(a.pubDate)}${a.updated && a.updated !== a.pubDate ? `／更新 ${esc(a.updated)}` : ''}　監修：株式会社エージェントベスト</p>
-  <img class="article-cover" src="${coverUrl(a)}" width="1200" height="675" alt="" fetchpriority="high" decoding="async">
+  <img class="article-cover" src="${coverUrl(a)}" width="${coverSize(a).width}" height="${coverSize(a).height}" alt="" fetchpriority="high" decoding="async">
   ${toc.length > 2 ? `<nav class="toc" aria-label="目次"><strong>目次</strong><ol>${toc.map(([id, t]) => `<li><a href="#${id}">${esc(t)}</a></li>`).join('')}</ol></nav>` : ''}
   <div class="art-body">
 ${body}

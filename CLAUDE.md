@@ -28,6 +28,7 @@
 - 分類: `_media/taxonomy.json`（グループ→ハブ。ハブを足すときはここ）
 - 書き方: `_media/RULES.md`（必読。:::view＝エージェントベストの見解を2箇所、最後は「## よくある質問」）
 - 検査: `node tools/check-media.js [slug]` → 警告ゼロ → `node build.js`
+- 記事ごとの画像（2026-12-26）: 新しい記事は公開前に `py C:\Users\user\content-expansion\tools\article-art\md_covers.py --site freelance --src _media/articles --out assets/media-cover --labels _media/taxonomy.json --badge-field hub` で `assets/media-cover/<slug>.webp` を作って commit する（変わっていない記事は飛ばす。Actions では作れない）。画像が無い記事は assets/media-covers/ のグループ共通画像に戻る
 - 記事では「手数料」「商流」を一般論として書けるよう、media/ だけ NG 語を緩めている（媒体名・掲載単価などは止める）。当社の手数料・支払サイトは書かない
 - 上限の目安は1ドメイン約2,000本（量→質の方針）
 - 記事一覧 /media/all/（PM・コンサル・独立・お金ほか）と /media/all/engineer/（エンジニア職種のハブ＝media.js の ALL_SPLIT_HUBS）。フッターから直リンクして全記事をトップから2クリックにしている（2026-11-29）
